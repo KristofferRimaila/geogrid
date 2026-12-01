@@ -1,0 +1,31 @@
+name: Build Windows exe
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+      - name: Build exe
+        run: pyinstaller --onefile --windowed --name GeoGrid geogrid_gui.py
+      - name: Self-test exe
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\GeoGrid.exe -ArgumentList "--selftest", "selftest.txt" -Wait -PassThru
+          if (!(Test-Path selftest.txt)) { throw "self-test produced no output (exit $($p.ExitCode))" }
+          Get-Content selftest.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GeoGrid-windows
+          path: dist/GeoGrid.exe
